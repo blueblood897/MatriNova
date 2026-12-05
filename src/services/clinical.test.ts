@@ -1,0 +1,25 @@
+import { describe, it, expect } from "vitest";
+import {
+  anemiaSeverity,
+  anemiaThreshold,
+  fastBreathingThreshold,
+} from "./clinical";
+describe("clinical reference boundaries", () => {
+  it("uses second trimester cutoff without misclassifying the boundary", () => {
+    expect(anemiaThreshold(13)).toBe(10.5);
+    expect(anemiaThreshold(27)).toBe(10.5);
+    expect(anemiaThreshold(28)).toBe(11);
+    expect(anemiaSeverity(10.5, 20)).toBe("green");
+    expect(anemiaSeverity(10.5, 32)).toBe("yellow");
+    expect(anemiaSeverity(6.9, 32)).toBe("red");
+    expect(anemiaSeverity(7, 32)).toBe("yellow");
+    expect(anemiaSeverity(11.9, 0)).toBe("yellow");
+  });
+  it("changes breathing thresholds at two and twelve months", () => {
+    expect(fastBreathingThreshold(0)).toBe(60);
+    expect(fastBreathingThreshold(1)).toBe(60);
+    expect(fastBreathingThreshold(2)).toBe(50);
+    expect(fastBreathingThreshold(11)).toBe(50);
+    expect(fastBreathingThreshold(12)).toBe(40);
+  });
+});
