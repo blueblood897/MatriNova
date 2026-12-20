@@ -66,7 +66,7 @@ In demo mode, waveform, Hb, HR, HRV, phase, and breathing outputs are **syntheti
 
 Live mode records media and sends it to an external analysis service. Browser frame checks provide only heuristic brightness, edge contrast and motion gates. The raw graph is an intensity visualization, **not validated PPG extraction or chest-motion tracking**. No client-side ML, calibrated Hb estimation, sclera normalization, glucose measurement, HRV analysis, indrawing detector, or apnea alarm is claimed. Live clinical readings remain unavailable until the backend returns them. Failed requests never fall back silently to demo data.
 
-Set `VITE_API_BASE_URL` in `.env.local` (see `.env.example`). Empty means same-origin. Vite dev and preview proxy anemia to 127.0.0.1 port 8000, and diabetes and breathing to port 8001. Production needs a reverse proxy or an explicitly allowed frontend origin (`ANEMIA_ORIGINS`, `ENGINE_ORIGINS`).
+The website always calls `/api` on its own address, because the login cookie does not travel between two sites. Vite forwards anemia to 127.0.0.1 port 8000 and the rest to port 8001; `deploy/nginx.conf` does the same when hosted, and `vercel.json` forwards `/api` to Railway. See [DEPLOYMENT.md](DEPLOYMENT.md).
 
 | Module    | Endpoint                      |
 | --------- | ----------------------------- |

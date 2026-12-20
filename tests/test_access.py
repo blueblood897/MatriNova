@@ -197,6 +197,9 @@ def test_password_change_signs_out_other_devices(sign_in):
 
 def test_requests_from_other_websites_are_refused(sign_in):
     client = sign_in("worker1")
+    # A host that forwards the request changes Host, but the browser still says it is the same site.
+    forwarded = {"Origin": "https://app.example", "Host": "api.example", "Sec-Fetch-Site": "same-origin"}
+    assert client.post("/api/sync", json={}, headers=forwarded).status_code == 200
     for headers in ({"Origin": "https://evil.example"}, {"Origin": "null"}, {"Sec-Fetch-Site": "cross-site"}):
         assert client.post("/api/sync", json={}, headers=headers).status_code == 403
     assert client.post("/api/sync", json={}, headers={"Origin": "http://testserver"}).status_code == 200

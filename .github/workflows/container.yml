@@ -1,0 +1,46 @@
+name: Hosted container
+on:
+  push:
+    paths: [Dockerfile, .dockerignore, "deploy/**", "backend/**", "engines/**", "src/**", "package*.json", "requirements-engines.txt", "tests/container_check.py", ".github/workflows/container.yml"]
+permissions:
+  contents: read
+jobs:
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    services:
+      db:
+        image: postgres:16
+        env: { POSTGRES_PASSWORD: check, POSTGRES_DB: app }
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t app .
+      - name: Database as the earlier version left it
+        run: |
+          export PGPASSWORD=check
+          psql -h localhost -U postgres app -v ON_ERROR_STOP=1 -f supabase/migrations/001_matrinova_platform.sql
+          psql -h localhost -U postgres app -v ON_ERROR_STOP=1 <<'SQL'
+          INSERT INTO records VALUES
+            ('patient','old-1','old-1','2026-12-19T10:00:00Z','{"id":"old-1","mother":"Old Family","age":30}','2026-12-19T10:00:00Z'),
+            ('screening','old-s','old-1','2026-12-19T10:00:00Z','{"id":"old-s","patientId":"old-1","module":"anemia","severity":"yellow","value":"10.1 g/dL","summary":"x","action":"x","labs":[],"metrics":{"hb":10.1},"demo":true,"createdAt":"2026-12-19T10:00:00Z"}','2026-12-19T10:00:00Z'),
+            ('patient','fatema-ayesha','fatema-ayesha','2026-12-19T10:00:00Z','{"id":"fatema-ayesha","mother":"Fatema","age":28}','2026-12-19T10:00:00Z');
+          INSERT INTO vouchers (code,id,patient_id,test,issued_at,expires_at,updated_at)
+            VALUES ('MN-OGTT-4821','old-v','fatema-ayesha','75g OGTT','2026-12-19T10:00:00Z','2027-01-18T10:00:00Z','2026-12-19T10:00:00Z');
+          SQL
+      - name: Start it as Railway does
+        run: |
+          docker run -d --name app --network host -v "$PWD/tests:/app/tests:ro" -e ENGINE_ORIGINS='*' -e ANEMIA_ORIGINS='*' \
+            -e DATABASE_URL="postgresql://postgres:check@localhost:5432/app" \
+            -e MATRINOVA_ADMIN_PASSWORD="$(openssl rand -hex 8)" -e MATRINOVA_DEMO_PASSWORD="$(openssl rand -hex 8)" app
+          curl -sf --retry 60 --retry-all-errors --retry-delay 2 http://localhost:7860/api/ready
+      - run: docker exec app /opt/venv-engines/bin/python /app/tests/container_check.py
+      - name: Again after a restart
+        run: |
+          docker restart app
+          curl -sf --retry 60 --retry-all-errors --retry-delay 2 http://localhost:7860/api/ready
+          docker exec app /opt/venv-engines/bin/python /app/tests/container_check.py
+          docker stats --no-stream app
+      - if: failure()
+        run: docker logs app 2>&1 | tail -150

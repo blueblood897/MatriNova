@@ -163,8 +163,11 @@ def client_ip(headers: Headers, scope: dict[str, Any]) -> str:
 
 def same_origin(headers: Headers) -> bool:
     """Reject state-changing requests that another website triggered in the user's browser."""
-    if headers.get("sec-fetch-site") in ("cross-site", "same-site"):
+    site = headers.get("sec-fetch-site")  # set by the browser; a page cannot forge it
+    if site in ("cross-site", "same-site"):
         return False
+    if site == "same-origin":
+        return True  # also when a host such as Vercel forwarded it and changed the Host header
     origin = headers.get("origin")
     if origin is None:
         return True  # Not a browser form or fetch; SameSite=Lax still withholds the cookie.

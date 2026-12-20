@@ -24,7 +24,11 @@ export function onSignedOut(handler: () => void) {
   return () => window.removeEventListener(SIGNED_OUT, handler);
 }
 
-export const API_BASE = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/+$/, "");
+/**
+ * Always the address the website itself came from. The login cookie does not travel between two
+ * sites, so each host forwards /api to the services (vercel.json, deploy/nginx.conf, vite.config.ts).
+ */
+export const API_BASE = "";
 
 export async function request(
   path: string,

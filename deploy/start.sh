@@ -1,10 +1,14 @@
 #!/bin/sh
 set -eu
 
-# Default CORS allows browser requests from any Vercel/local origin when not overridden.
-# Tighten both variables in Hugging Face Space Secrets after Vercel gives your final URL.
-export ANEMIA_ORIGINS="${ANEMIA_ORIGINS:-*}"
-export ENGINE_ORIGINS="${ENGINE_ORIGINS:-*}"
+# The website always calls its own address, so no other site needs access to the API.
+# An older setup may still hold "*" here; any site calling the API is never wanted now.
+[ "${ANEMIA_ORIGINS:-}" = "*" ] && ANEMIA_ORIGINS=""
+[ "${ENGINE_ORIGINS:-}" = "*" ] && ENGINE_ORIGINS=""
+export ANEMIA_ORIGINS="${ANEMIA_ORIGINS:-}"
+export ENGINE_ORIGINS="${ENGINE_ORIGINS:-https://matri-nova-iota.vercel.app}"
+# Hosted sites are served over https, so the login cookie must never travel without it.
+export MATRINOVA_COOKIE_SECURE="${MATRINOVA_COOKIE_SECURE:-1}"
 
 mkdir -p /tmp/nginx_body /tmp/nginx_proxy /tmp/nginx_fastcgi /tmp/nginx_uwsgi /tmp/nginx_scgi /app/backend/data
 

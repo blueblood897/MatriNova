@@ -1,7 +1,17 @@
-# MatriNova unified backend container for Hugging Face Spaces (Docker SDK, 16 GB RAM free)
-# Runs both isolated Python environments behind Nginx on port 7860:
+# The whole of MatriNova in one container (Railway). Nginx on port 7860 serves the website and
+# passes /api to two separate Python environments:
 #   - /opt/venv-anemia  (NumPy 1.x + MediaPipe + Anemia v3)      -> 127.0.0.1:8000
 #   - /opt/venv-engines (NumPy 2.x + PaPaGei-S + Breathing + DB) -> 127.0.0.1:8001
+
+FROM node:22-slim AS web
+WORKDIR /web
+COPY package.json package-lock.json ./
+RUN npm ci
+COPY index.html tsconfig.json vite.config.ts ./
+COPY public ./public
+COPY scripts/build-sw.mjs ./scripts/
+COPY src ./src
+RUN npm run build
 
 FROM python:3.11-slim
 
@@ -51,6 +61,7 @@ RUN useradd -m -u 1000 user \
 COPY --chown=user:user backend /app/backend
 COPY --chown=user:user engines /app/engines
 COPY --chown=user:user deploy /app/deploy
+COPY --from=web --chown=user:user /web/dist /app/web
 
 RUN sed -i 's/\r$//' /app/deploy/start.sh /app/deploy/nginx.conf \
     && chmod +x /app/deploy/start.sh
