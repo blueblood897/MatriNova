@@ -88,7 +88,24 @@ async def lifespan(app: FastAPI):
     close_pool()
 
 
-app = FastAPI(title="MatriNova PPG and breathing engines", lifespan=lifespan)
+DOCS = """Backend API of **MatriNova**, the maternal and child screening app by Team Sleepy Pandas (Aethermind 2026).
+
+Covers sign-in and roles, the diabetes (PPG) and baby-breathing AI engines, health passport sync, QR vouchers,
+lab results and the programme dashboard.
+
+**Try it out:** call `POST /api/auth/login` first; the session cookie is then sent with every other request.
+The anemia engine is a separate service: [Anemia API docs](/api/anemia/docs)."""
+
+app = FastAPI(
+    title="MatriNova Platform & Engines API",
+    description=DOCS,
+    version="1.0",
+    lifespan=lifespan,
+    docs_url="/api/docs",
+    redoc_url="/api/redoc",
+    openapi_url="/api/openapi.json",
+    swagger_ui_parameters={"persistAuthorization": True, "displayRequestDuration": True},
+)
 origins = [o.strip() for o in os.getenv("ENGINE_ORIGINS", "").split(",") if o.strip()]
 if origins:
     app.add_middleware(

@@ -22,7 +22,10 @@ from starlette.datastructures import Headers, MutableHeaders
 from engines.auth import COOKIE, User, audit, get_setting, resolve_session
 from engines.db import connect
 
-PUBLIC = {"/api/auth/login", "/api/auth/register", "/api/platform/health", "/api/ready"}
+PUBLIC = {
+    "/api/auth/login", "/api/auth/register", "/api/platform/health", "/api/ready",
+    "/api/docs", "/api/docs/oauth2-redirect", "/api/redoc", "/api/openapi.json",
+}
 UPLOAD_PATHS = ("/api/ppg/", "/api/breathing/", "/api/ocr/")
 SCAN_PATHS = (*UPLOAD_PATHS, "/api/scan/")
 SCAN_ROLES = ("health_worker", "mother")

@@ -82,7 +82,15 @@ async def scan(request: Request, call_next):
         slots.release()
 
 
-app = FastAPI(title="MatriNova research screening", lifespan=lifespan)
+app = FastAPI(
+    title="MatriNova Anemia API",
+    description="Eyelid photo → hemoglobin estimate and anemia risk. Platform API: [/api/docs](/api/docs).",
+    version="1.0",
+    lifespan=lifespan,
+    docs_url="/api/anemia/docs",
+    redoc_url=None,
+    openapi_url="/api/anemia/openapi.json",
+)
 app.include_router(router)
 origins = [o.strip() for o in os.getenv("ANEMIA_ORIGINS", "").split(",") if o.strip()]
 if origins:
