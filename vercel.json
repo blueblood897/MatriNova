@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/api/:path*",
+      "destination": "https://matrinova-production.up.railway.app/api/:path*"
+    },
+    {
       "source": "/((?!assets/|icon|manifest|sw\\.js).*)",
       "destination": "/index.html"
     }
